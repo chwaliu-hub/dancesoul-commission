@@ -47,6 +47,8 @@
   .item-row-amt{min-width:90px;text-align:right;font-weight:700;margin-left:auto;}
   .field-mini{display:flex;flex-direction:column;gap:2px;}
   .field-mini label{font-size:11px;color:var(--muted);}
+  .unit-chips{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px;}
+  .unit-chips .chip{display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;}
   .field-mini input{width:80px;}
   .item-row input{flex:1;}
   .modal-bg{position:fixed;inset:0;background:rgba(46,42,36,.4);display:none;align-items:center;justify-content:center;z-index:50;}
@@ -79,7 +81,7 @@ const state = { tab: 'events', dancers: [], events: [] };
 const ITEM_TYPES = {
   '排練費用': ['hourlyWage','hours','qty'],
   '教室費用': ['hourlyWage','hours','qty'],
-  '舞蹈演出': ['unitPrice','qty','songs'],
+  '舞蹈演出': ['unitPrice','qty','songs','sessions'],
   '彩排費用': ['unitPrice','days','qty'],
   '盯場費用': ['unitPrice','qty'],
   '拍攝費用': ['unitPrice','qty'],
@@ -90,7 +92,17 @@ const ITEM_TYPES = {
   '其他項目': ['unitPrice','qty']
 };
 const normItemType = t => t === '演出費' ? '舞蹈演出' : t;
-const FIELD_LABEL = {unitPrice:'單價', qty:'人數', hourlyWage:'時薪', hours:'時數', songs:'首數', days:'天數', lessons:'堂數'};
+const FIELD_LABEL = {unitPrice:'單價', qty:'人數', hourlyWage:'時薪', hours:'時數', songs:'首數', days:'天數', lessons:'堂數', sessions:'場次'};
+// 可勾選的「單位」（乘數）。每個報價項目預設帶哪些單位看上面的 ITEM_TYPES，也可以在每一列自己勾選要用哪些。
+// 要新增單位：在 UNIT_ORDER 加一個代號，並在 FIELD_LABEL 加上中文名稱即可。顯示順序也依 UNIT_ORDER。
+const UNIT_ORDER = ['hours','days','lessons','songs','sessions','qty'];
+const baseField = type => (type === '排練費用' || type === '教室費用') ? 'hourlyWage' : 'unitPrice';
+function itemUnits(it) {
+  const type = normItemType(it.type) || '舞蹈演出';
+  const chosen = Array.isArray(it.units) ? it.units : (ITEM_TYPES[type] || []);
+  return UNIT_ORDER.filter(u => chosen.includes(u));
+}
+function itemFields(it) { return [baseField(normItemType(it.type) || '舞蹈演出'), ...itemUnits(it)]; }
 let pendingExemptTax = false;
 let pendingResidencyStatus = '境內居住者';
 const TABS = [ ['events', '活動報價'], ['dancers', '舞者資料'], ['adddisb', '新增費用明細'] ];
@@ -207,7 +219,7 @@ function toggleOverseasFields() {
 function renderItemsList() {
   document.getElementById('itemsList').innerHTML = editingItems.map((it,i) => {
     const type = normItemType(it.type) || '舞蹈演出';
-    const fields = ITEM_TYPES[type];
+    const fields = itemFields(it);
     return `
     <div class="item-row-v2">
       <div class="item-row-line1">
@@ -219,25 +231,37 @@ function renderItemsList() {
       </div>
       <div class="item-row-line2">
         ${fields.map(f => `
-          <span class="field-mini"><label>${FIELD_LABEL[f]}</label><input type="number" value="${it[f] ?? (f==='qty'||f==='hours'||f==='songs'||f==='days'||f==='lessons'?1:'')}" oninput="updateItemAmount(${i}, '${f}', this.value)"></span>
+          <span class="field-mini"><label>${FIELD_LABEL[f]}</label><input type="number" value="${it[f] ?? (UNIT_ORDER.includes(f)?1:'')}" oninput="updateItemAmount(${i}, '${f}', this.value)"></span>
         `).join('')}
         <span class="field-mini"><label>金額</label><input type="number" id="itemAmt_${i}" value="${it.amount||0}" style="font-weight:700;" oninput="editingItems[${i}].amount=Number(this.value)||0"></span>
         <button class="link" onclick="removeItemRow(${i})">✕ 刪除</button>
       </div>
+      <div class="unit-chips">
+        <span style="color:var(--muted);font-size:12px;">要乘的單位：</span>
+        ${UNIT_ORDER.map(u => `<label class="chip"><input type="checkbox" style="width:auto;" ${itemUnits(it).includes(u)?'checked':''} onchange="toggleUnit(${i}, '${u}', this.checked)"> ${FIELD_LABEL[u]}</label>`).join('')}
+      </div>
     </div>`;
   }).join('');
 }
+function toggleUnit(i, u, on) {
+  const it = editingItems[i];
+  const cur = new Set(itemUnits(it));
+  if (on) { cur.add(u); if (!it[u]) it[u] = 1; } else cur.delete(u);
+  it.units = UNIT_ORDER.filter(x => cur.has(x));
+  renderItemsList();
+  recalcItemAmount(i);
+}
 function setItemType(i, type) {
   editingItems[i].type = type;
+  delete editingItems[i].units;
   renderItemsList();
   recalcItemAmount(i);
 }
 function recalcItemAmount(i) {
   const it = editingItems[i];
-  const fields = ITEM_TYPES[normItemType(it.type) || '舞蹈演出'];
   let amount = 1;
-  fields.forEach(f => {
-    const def = (f === 'qty' || f === 'hours' || f === 'songs' || f === 'days' || f === 'lessons') ? 1 : 0;
+  itemFields(it).forEach(f => {
+    const def = UNIT_ORDER.includes(f) ? 1 : 0;
     amount *= (Number(it[f]) ?? def) || def;
   });
   it.amount = amount;
@@ -248,7 +272,7 @@ function updateItemAmount(i, field, value) {
   editingItems[i][field] = value;
   recalcItemAmount(i);
 }
-function addItemRow(){ editingItems.push({type:'舞蹈演出',customLabel:'',note:'',unitPrice:'',qty:1,hourlyWage:'',hours:1,songs:1,amount:0}); renderItemsList(); }
+function addItemRow(){ editingItems.push({type:'舞蹈演出',customLabel:'',note:'',unitPrice:'',qty:1,hourlyWage:'',hours:1,songs:1,sessions:1,amount:0}); renderItemsList(); }
 function removeItemRow(i){ editingItems.splice(i,1); renderItemsList(); }
 function submitEvent(eventId) {
   const payload = {
@@ -320,14 +344,11 @@ function printQuote(eventId) {
       <tbody>${e.items.map(it=>{
         const type = normItemType(it.type) || '舞蹈演出';
         const label = type === '其他項目' ? (it.customLabel || '其他項目') : type;
-        const fields = ITEM_TYPES[type] || [];
+        const units = itemUnits(it);
         const rate = it.unitPrice || it.hourlyWage;
         let breakdown = rate ? `$${money(rate)}` : '';
-        if (fields.includes('qty') && it.qty && it.qty != 1) breakdown += ` × ${it.qty}人`;
-        if (fields.includes('hours') && it.hours) breakdown += ` × ${it.hours}時數`;
-        if (fields.includes('days') && it.days && it.days != 1) breakdown += ` × ${it.days}天`;
-          if (fields.includes('lessons') && it.lessons && it.lessons != 1) breakdown += ` × ${it.lessons}堂`;
-          if (fields.includes('songs') && it.songs && it.songs != 1) breakdown += ` × ${it.songs}首`;
+        const UNIT_SUFFIX = {hours:'時數', days:'天', lessons:'堂', songs:'首', sessions:'場', qty:'人'};
+        UNIT_ORDER.forEach(u => { if (units.includes(u) && it[u] && (u === 'hours' || it[u] != 1)) breakdown += ` × ${it[u]}${UNIT_SUFFIX[u]}`; });
         return `<tr><td>${label}${it.note?`（${it.note}）`:''}${breakdown?` <span style="color:#888;font-size:11px;">(${breakdown})</span>`:''}</td><td><div class="price-cell"><span>NT$</span><span>${money(it.amount)}</span></div></td></tr>`;
       }).join('')}</tbody>
     </table>
