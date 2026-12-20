@@ -401,7 +401,7 @@ function renderDancersTable() {
           <td>${d.name}</td><td>${d.realName||''}</td><td>${Math.round(d.rate*100)}%</td><td>${d.account||''}</td><td>${d.address||''}</td>
           <td><span class="tag">${d.status}</span></td>
           <td>${d.exemptNhi?'<span class="tag">已投保（免扣二代健保）</span>':'—'}</td>
-          <td><button class="link" onclick='openDancerForm(${JSON.stringify(d)})'>編輯</button></td>
+          <td><button class="link" onclick='openDancerForm(${JSON.stringify(d)})'>編輯</button> <button class="link" onclick='copyDancer(${JSON.stringify(d)})'>複製</button></td>
         </tr>`).join('') || '<tr><td colspan=9 class="empty">沒有符合的舞者</td></tr>'}
       </tbody>
     </table>`;
@@ -417,6 +417,11 @@ function applyBatchDancerStatus(status) {
   if (!names.length) return;
   if (!confirm(`確定把選中的 ${names.length} 位舞者都設為「${status}」？`)) return;
   apiPost('staffBatchSetDancerStatus', { names, status }).then(() => renderDancers()).catch(showErr);
+}
+// 複製舞者：帶入原本的資料開新增表單，暱稱清空（暱稱是唯一識別，必須自己填新的）
+function copyDancer(d) {
+  openDancerForm(Object.assign({}, d, { name: '' }));
+  const el = document.getElementById('f_name'); if (el) el.focus();
 }
 function openDancerForm(d) {
   d = d || {};
