@@ -844,7 +844,7 @@ function renderDisbCaseDetail(eventName) {
         <thead><tr><th><input type="checkbox" id="disbSelectAll" style="width:auto;" onchange="toggleSelectAllDisb(this.checked)"></th><th>舞者</th><th>授款項目</th><th>實領金額</th><th>狀態</th><th></th></tr></thead>
         <tbody>${g.records.map(d => `
           <tr>
-            <td><input type="checkbox" class="disbCheck" style="width:auto;" value="${d.id}" onchange="updateBatchBar()"></td>
+            <td><input type="checkbox" class="disbCheck" style="width:auto;" value="${d.id}" data-paid="${d.payDate||''}" onchange="updateBatchBar()"></td>
             <td>${d.dancer}</td><td>${d.item}${['排練費用','教室費用'].includes(d.item)&&d.hourlyWage&&d.hours?`<br><span style="color:var(--muted);font-size:12px;">時薪$${money(d.hourlyWage)} × ${d.hours}小時</span>`:''}</td><td>$${money(d.actualAmount)}</td>
             <td>${d.payDate ? `<span class="tag">已核定 ${d.payDate}</span>` : '<span class="tag">待核定</span>'}</td>
             <td><button class="link" onclick='openDisbForm(${JSON.stringify(d)}, ${JSON.stringify({eventName:g.eventName,eventId:g.eventId})})'>編輯</button>
@@ -856,7 +856,7 @@ function renderDisbCaseDetail(eventName) {
   updateBatchBar();
 }
 function toggleSelectAllDisb(checked) {
-  document.querySelectorAll('.disbCheck').forEach(c => c.checked = checked);
+  document.querySelectorAll('.disbCheck').forEach(c => c.checked = checked && !c.dataset.paid); // 全選只選待核定的
   updateBatchBar();
 }
 function updateBatchBar() {
@@ -870,6 +870,8 @@ function applyBatchPayDate() {
   const ids = Array.from(document.querySelectorAll('.disbCheck:checked')).map(c => c.value);
   const payDate = val('batchPayDate');
   if (!ids.length || !payDate) { alert('請勾選紀錄並選擇日期'); return; }
+  const paid = document.querySelectorAll('.disbCheck:checked:not([data-paid=""])').length;
+  if (paid && !confirm(`其中 ${paid} 筆已經核定過，發款日期會改成 ${payDate}，扣稅月份也可能跟著變。確定要改嗎？`)) return;
   apiPost('batchSetPayDate', { ids, payDate }).then(() => renderDisbursements()).catch(showErr);
 }
 function deleteDisb(id, fb) {
@@ -1204,7 +1206,7 @@ function renderAnnual() {
         <div class="field" style="align-self:end;"><button class="ghost" onclick="exportAnnualCsv()">匯出CSV</button></div>
         <div class="field" style="align-self:end;"><button class="ghost" onclick="openNhiExportForm()">產生二代健保申報檔</button></div>
       </div>
-      <p style="color:var(--muted);font-size:13px;">這裡是用「全年給付總額」重新算一次扣繳稅額/二代健保，供年度彙整參考；正式申報請以每月實際扣繳金額加總為準，有落差建議跟記帳士核對。</p>
+      <p style="color:var(--muted);font-size:13px;">扣繳稅額和二代健保是逐月計算後加總，跟每月勞務報酬單一致。如果有月份當時沒有照這個金額代扣，申報前請跟記帳士核對。</p>
     </div>
     <div id="annualResult"></div>`;
   loadAnnual();
