@@ -535,6 +535,7 @@ function renderAddDisb() {
 function datedTitle(name, date) {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(date || '');
   if (!m || +m[1] < 1 || +m[1] > 12) return name;
+  if (/^\s*\d{1,2}[\/月]\d{1,2}/.test(name)) return name; // 前面已經手寫日期的，照原樣
   const mo = +m[1], d = +m[2];
   const written = new RegExp(`${m[1]}${m[2]}|0?${mo}[./月]0?${d}(?!\\d)`).test(name);
   return written ? name : `${mo}/${d} ${name}`;
