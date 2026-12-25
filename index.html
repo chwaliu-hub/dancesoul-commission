@@ -746,10 +746,13 @@ function datedTitle(name, date) {
   return written ? name : `${mo}/${d} ${name}`;
 }
 // 撥款紀錄的活動ID常是空的或填錯，所以ID和名稱都對得上才採用；沒有ID時，同名活動只有一場才帶日期
+function recordEvent(r) {
+  const same = state.events.filter(e => e.name === r.eventName);
+  return same.find(x => r.eventId && x.eventId === r.eventId) || (same.length === 1 ? same[0] : null);
+}
 function recordTitle(r) {
   const name = r.eventName || '(未命名活動)';
-  const same = state.events.filter(e => e.name === r.eventName);
-  const e = same.find(x => r.eventId && x.eventId === r.eventId) || (same.length === 1 ? same[0] : null);
+  const e = recordEvent(r);
   return e ? datedTitle(name, e.date) : name;
 }
 function _disbGroups(month) {
@@ -800,6 +803,7 @@ function renderDisbCaseListTable() {
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="font-weight:700;">$${money(g.total)}</div>
+          <button class="ghost" onclick='event.stopPropagation();openRenameCase(${JSON.stringify(g.title)})'>編輯名稱</button>
           ${g.pendingCount ? `<button class="ghost" onclick='event.stopPropagation();quickFinalizeCase(${JSON.stringify(g.title)})'>核定整個案子</button>` : ''}
         </div>
       </div>
@@ -822,6 +826,38 @@ function confirmQuickFinalize(title) {
   const ids = g.records.filter(r => !r.payDate).map(r => r.id);
   apiPost('batchSetPayDate', { ids, payDate }).then(() => { closeModal(); renderDisbursements(); }).catch(showErr);
 }
+// 修改案子名稱：只改名稱，金額和發款日期都不動
+function openRenameCase(title) {
+  const g = _disbGroups().find(x => x.title === title);
+  const e = g.records.map(recordEvent).find(Boolean);
+  showModal(`
+    <h2>修改案子名稱</h2>
+    <div class="field"><label>案子名稱</label><input id="rn_name"></div>
+    <p style="color:var(--muted);">會一起改這個案子的 ${g.records.length} 筆撥款${e ? '，還有活動報價上的名稱' : ''}。金額和發款日期都不會動。${title !== g.eventName ? '<br>前面的日期是活動報價帶出來的，這裡不用打。' : ''}</p>
+    <div class="toolbar"><button class="ghost" onclick="closeModal()">取消</button>
+      <button class="primary" id="rn_save" onclick='submitRenameCase(${JSON.stringify(title)})'>儲存</button></div>
+  `);
+  document.getElementById('rn_name').value = g.eventName;
+}
+function submitRenameCase(title) {
+  const newName = val('rn_name').trim();
+  const groups = _disbGroups();
+  const g = groups.find(x => x.title === title);
+  if (!newName) { alert('請輸入案子名稱'); return; }
+  if (/['"<>]/.test(newName)) { alert('名稱裡不能有 \' " < > 這幾個符號'); return; }
+  if (newName === g.eventName) { closeModal(); return; }
+  const e = g.records.map(recordEvent).find(Boolean);
+  const newTitle = e ? datedTitle(newName, e.date) : newName;
+  if (groups.some(x => x !== g && x.title !== title && (x.eventName === newName || x.title === newTitle))
+    && !confirm(`已經有另一個案子叫「${newName}」，改了之後兩個案子可能會合在一起，很難再分開。確定要改嗎？`)) return;
+  const cases = g.records.map(r => ({ eventId: r.eventId, eventName: r.eventName }))
+    .filter((c, i, a) => a.findIndex(x => x.eventId === c.eventId && x.eventName === c.eventName) === i);
+  const btn = document.getElementById('rn_save');
+  btn.disabled = true; btn.textContent = '儲存中…';
+  apiPost('renameCase', { cases, newName, quoteId: e ? e.eventId : '' })
+    .then(() => { closeModal(); if (currentDisbCase) currentDisbCase = newTitle; renderDisbursements(); })
+    .catch(err => { btn.disabled = false; btn.textContent = '儲存'; showErr(err); });
+}
 function openDisbCase(title) {
   currentDisbCase = title;
   renderDisbCaseDetail(title);
@@ -839,7 +875,7 @@ function renderDisbCaseDetail(title) {
   document.getElementById('main').innerHTML = `
     <div class="panel">
       <button class="link" onclick="backToDisbCaseList()">← 返回案子列表</button>
-      <h2 style="margin-top:8px;">${g.title}</h2>
+      <div class="toolbar" style="margin:8px 0 0;"><h2>${g.title}</h2><button class="ghost" onclick='openRenameCase(${JSON.stringify(g.title)})'>編輯名稱</button></div>
       <div class="grid" style="margin-top:10px;">
         <div class="stat"><div class="label">應付總額</div><div class="value">$${money(g.total)}</div></div>
         <div class="stat"><div class="label">已核定</div><div class="value">$${money(paidTotal)}</div></div>
