@@ -76,6 +76,43 @@
   .login-box input{font-size:18px;padding:12px;}
   .login-box button{width:100%;font-size:18px;padding:12px;}
   #loginMsg{color:#a4453a;font-size:16px;min-height:26px;margin:10px 0;}
+  /* ── 新版面：與財務系統同風格。只在螢幕生效，列印文件維持原樣 ── */
+  @media screen{
+    :root{--bg:#f3efe7;--panel:#fff;--line:#e2dccf;--ink:#1f1c18;--muted:#6b6559;--accent-soft:#f7f4ed;}
+    body{font-size:18px;font-variant-numeric:tabular-nums;}
+    header{background:#fffdf9;}
+    header h1{font-size:22px;} header .sub{font-size:16px;}
+    nav{padding-top:16px;gap:6px;}
+    nav button{font-size:18px;min-height:44px;border-radius:12px;color:#5a5a55;}
+    nav button.active{background:#35322c;color:#fff;border:none;}
+    .panel{border-radius:20px;padding:26px;box-shadow:0 1px 2px rgba(60,50,30,.04),0 8px 24px rgba(60,50,30,.05);}
+    .modal,.login-box{border-radius:20px;}
+    h2{font-size:21px;}
+    .stat{border-radius:16px;padding:18px 20px;}
+    .stat .label{font-size:16px;} .stat .value{font-size:30px;}
+    table{font-size:17px;} th{font-size:16px;font-weight:500;border-bottom:2px solid var(--ink);}
+    td{border-bottom:1px dashed #cfc8b8;padding:12px 10px;}
+    .sumtable td{font-size:17px;} .sumtable tr.total td{font-size:19px;}
+    input,select,textarea{font-size:17px;border-radius:12px;padding:10px 12px;}
+    label,.unit-chips .chip{font-size:16px;} .field-mini label{font-size:14px;}
+    button.primary,button.ghost{border-radius:12px;font-size:17px;min-height:44px;}
+    button.link{font-size:16px;} .tag{font-size:15px;border-radius:8px;background:#f1eadc;}
+    .item-row-v2{border-radius:14px;padding:14px;}
+    input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
+    input[type=checkbox]{transform:scale(1.25);}
+    input[type=month]{min-width:200px;}
+    .toolbar .field{max-width:none !important;}
+    main,nav{max-width:1320px;margin-left:auto;margin-right:auto;}
+    .tag,button.primary,button.ghost,th,td:first-child{white-space:nowrap;}
+  }
+  @media screen and (max-width:700px){
+    header{padding:12px 16px;} header .sub{font-size:14px;} header>div:last-child{white-space:nowrap;} nav{padding:12px 12px 0;flex-wrap:nowrap;overflow-x:auto;} nav button{white-space:nowrap;}
+    main{padding:14px 12px 60px;} .panel{padding:18px;overflow-x:auto;} .stat{padding:14px;} .stat .value{font-size:23px;}
+    button.ghost{padding:8px 9px;font-size:16px;} .panel .panel{padding:14px;}
+    input[type=month]{min-width:0;}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    #page table th,#page table td,main table th,main table td{white-space:nowrap;}
+  }
 </style>
 </head>
 <body>
