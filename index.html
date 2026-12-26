@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>舞者抽成系統 — DanceSoul</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Anton&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#f4f1ea; --panel:#fffdf9; --line:#e3ddcf; --ink:#2e2a24; --muted:#8a8271;
@@ -26,8 +26,7 @@
   .sumtable tr td.slabel{text-align:left;}
   .sumtable tr td.sprice{text-align:right;border-bottom:1px solid var(--accent);}
   .sumtable tr.total td{font-weight:700;font-size:16px;}
-  .doc-logo{font-family:'Anton',sans-serif;font-size:24px;letter-spacing:1.5px;line-height:1;}
-  .doc-tagline{font-size:9px;letter-spacing:2.5px;color:var(--muted);margin-top:2px;margin-bottom:10px;}
+  .doc-logo{display:block;width:200px;margin-bottom:14px;}
   .stat{background:var(--accent-soft);border-radius:10px;padding:14px 16px;}
   .stat .label{font-size:13px;color:var(--muted);}
   .stat .value{font-size:24px;font-weight:900;margin-top:4px;}
@@ -679,14 +678,13 @@ function printQuote(eventId) {
   const w = window.open('', '_blank');
   w.document.write(`
     <html><head><meta charset="utf-8"><title>${e.name} 報價單</title>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
       *{box-sizing:border-box;}
       @page{ size: A4; margin: 0; }
       body{font-family:'Noto Sans TC',sans-serif;padding:12mm;color:#1a1a1a;font-size:12.5px;}
       .head{display:flex;justify-content:space-between;align-items:flex-start;}
-      .logo{font-family:'Anton',sans-serif;font-size:28px;letter-spacing:1.5px;line-height:1;}
-      .tagline{font-size:9px;letter-spacing:2.5px;color:#333;margin-top:2px;}
+      .logo{display:block;width:200px;}
       .invoice-meta{text-align:right;font-size:12px;font-weight:700;}
       .company-name{font-size:23px;font-weight:500;margin:12px 0 6px;}
       .addr-block{font-size:11.5px;line-height:1.4;color:#333;}
@@ -710,10 +708,7 @@ function printQuote(eventId) {
       @media print{ body{padding:12mm;} }
     </style></head><body>
     <div class="head">
-      <div>
-        <div class="logo">DANCE SOUL</div>
-        <div class="tagline">THE PROFESSIONAL DANCE STUDIO</div>
-      </div>
+      <img class="logo" src="${new URL('logo-black.png', location.href)}" alt="DANCE SOUL">
       ${e.isOverseas ? `<div class="invoice-meta">Invoice# ${e.invoiceNo||''}<br>Date:${e.date||''}</div>` : ''}
     </div>
     <div class="company-name">靈動力肢體開發有限公司</div>
@@ -761,7 +756,8 @@ function printQuote(eventId) {
     </div>
     <div class="sign">主管審核 / __________________</div>
     </body></html>`);
-  w.document.close(); w.print();
+  w.document.close();
+  w.document.querySelector('.logo').decode().catch(() => {}).then(() => w.print()); // 等 logo 載入再印
 }
 
 // ---------- 撥款明細（案子為主，依「日期＋活動名稱」分組——活動ID常是空的，不能拿來分組） ----------
@@ -1192,8 +1188,7 @@ function loadSigning() {
     if (!el) return;
     el.innerHTML = list.length ? list.map(g => `
       <div class="panel print-sheet">
-        <div class="doc-logo">DANCE SOUL</div>
-        <div class="doc-tagline">THE PROFESSIONAL DANCE STUDIO</div>
+        <img class="doc-logo" src="logo-black.png" alt="DANCE SOUL">
         <h2>舞者老師CASE費簽收單 — ${g.dancer}（${g.month}）</h2>
         <div class="meta-row">匯款帳號：${g.account || '＿＿＿＿＿＿＿＿＿＿＿＿'}</div>
         <table>
@@ -1243,6 +1238,7 @@ function loadRemuneration() {
       const today = new Date().toISOString().slice(0,10);
       return `
       <div class="panel print-sheet">
+        <img class="doc-logo" src="logo-black.png" alt="DANCE SOUL">
         <div class="row">
           <div><b>${g.withholder.name}</b>　統一編號：${g.withholder.taxId||'＿＿＿＿＿＿＿＿'}<br>${g.withholder.address}　${g.withholder.phone}</div>
         </div>
