@@ -269,7 +269,7 @@ function renderDashboard() {
       </div>
       <div class="panel">
         <div class="toolbar"><h2>每月舞者領款</h2>
-          <div class="field" style="max-width:160px;"><input id="dashMonth" type="month" value="${d.thisMonth}" onchange="loadMonthlyDancerTotals()"></div>
+          <div class="field" style="max-width:160px;"><input id="dashMonth" type="month" max="9999-12" value="${d.thisMonth}" onchange="loadMonthlyDancerTotals()"></div>
         </div>
         <div id="monthlyDancerWrap"></div>
       </div>
@@ -542,7 +542,7 @@ function openEventForm(e) {
     <h2>${e.eventId ? '編輯活動' : '新增活動'}</h2>
     <div class="row">
       <div class="field"><label>活動名稱</label><input id="f_name" value="${e.name||''}"></div>
-      <div class="field"><label>日期</label><input id="f_date" type="date" value="${e.date||''}"></div>
+      <div class="field"><label>日期</label><input id="f_date" type="date" max="9999-12-31" value="${e.date||''}"></div>
     </div>
     <div class="row">
       <div class="field"><label>客戶</label><input id="f_client" value="${e.client||''}"></div>
@@ -570,7 +570,7 @@ function openEventForm(e) {
       <div class="field"><label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="f_commissionPaid" style="width:auto;" ${e.commissionPaid?'checked':''}> 已付抽成</label></div>
     </div>
     <div class="row" id="paidFields" style="display:${e.paidByClient?'flex':'none'};margin-top:8px;">
-      <div class="field"><label>收款日期</label><input id="f_paidDate" type="date" value="${e.paidDate||''}"></div>
+      <div class="field"><label>收款日期</label><input id="f_paidDate" type="date" max="9999-12-31" value="${e.paidDate||''}"></div>
       <div class="field"><label>收款方式</label>
         <select id="f_paidMethod">${['匯款','現金','支票'].map(m=>`<option ${e.paidMethod===m?'selected':''}>${m}</option>`).join('')}</select>
       </div>
@@ -813,7 +813,7 @@ function renderDisbCaseList() {
       <div class="toolbar"><h2>撥款明細</h2><button class="primary" onclick="openBatchDisbForm()">整場活動批次登錄</button></div>
       <div class="row" style="margin-bottom:10px;">
         <div class="field" style="flex:2;"><input id="caseSearch" placeholder="搜尋案子名稱" oninput="renderDisbCaseListTable()"></div>
-        <div class="field" style="flex:1;min-width:170px;"><label>只看這個月發款的（依發款日期）</label><input id="caseMonth" type="month" onchange="renderDisbCaseListTable()"></div>
+        <div class="field" style="flex:1;min-width:170px;"><label>只看這個月發款的（依發款日期）</label><input id="caseMonth" type="month" max="9999-12" onchange="renderDisbCaseListTable()"></div>
         <div class="field" style="align-self:center;flex:1;"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="showFinalizedCases" style="width:auto;" onchange="renderDisbCaseListTable()"> 顯示已全數核定的案子</label></div>
       </div>
       <div id="caseListWrap"></div>
@@ -850,7 +850,7 @@ function quickFinalizeCase(title) {
   showModal(`
     <h2>核定整個案子</h2>
     <p style="color:var(--muted);">確認「${title}」這場的所有待核定紀錄，金額都已核對無誤。</p>
-    <div class="field"><label>發款日期</label><input id="qf_payDate" type="date"></div>
+    <div class="field"><label>發款日期</label><input id="qf_payDate" type="date" max="9999-12-31"></div>
     <div class="toolbar"><button class="ghost" onclick="closeModal()">取消</button>
       <button class="primary" onclick='confirmQuickFinalize(${JSON.stringify(title)})'>核定並填入發款日期</button></div>
   `);
@@ -926,7 +926,7 @@ function renderDisbCaseDetail(title) {
       </div>
       <div class="row" id="batchBar" style="display:none;align-items:center;background:var(--accent-soft);padding:10px 14px;border-radius:8px;margin:10px 0;">
         <div style="flex:1;">已選 <span id="batchCount">0</span> 筆</div>
-        <div class="field" style="max-width:180px;"><input id="batchPayDate" type="date"></div>
+        <div class="field" style="max-width:180px;"><input id="batchPayDate" type="date" max="9999-12-31"></div>
         <button class="primary" onclick="applyBatchPayDate()">批次填入發款日期</button>
       </div>
       <table>
@@ -985,7 +985,7 @@ function openBatchDisbForm(lockedCase) {
       </div>
     </div>
     <div class="row">
-      <div class="field"><label>發款日期（選填，可之後再核定）</label><input id="b_payDate" type="date"></div>
+      <div class="field"><label>發款日期（選填，可之後再核定）</label><input id="b_payDate" type="date" max="9999-12-31"></div>
       <div class="field"><label>備註（套用到全部）</label><input id="b_note"></div>
     </div>
     <div id="batchRowsWrap" style="margin-top:12px;max-height:50vh;overflow:auto;"></div>
@@ -1135,7 +1135,7 @@ function openDisbForm(d, lockedCase) {
       <div class="field"><label>原始報價</label><input id="f_originalQuote" type="number" value="${d.originalQuote ?? ''}"></div>
     </div>
     <div class="row">
-      <div class="field"><label>發款日期</label><input id="f_payDate" type="date" value="${d.payDate||''}"></div>
+      <div class="field"><label>發款日期</label><input id="f_payDate" type="date" max="9999-12-31" value="${d.payDate||''}"></div>
       <div class="field"><label>備註</label><input id="f_note" value="${d.note||''}"></div>
     </div>
     <div class="toolbar"><button class="ghost" onclick="closeModal()">取消</button>
@@ -1175,7 +1175,7 @@ function renderSigning() {
     <div class="panel no-print">
       <h2>舞者簽收單（同一舞者同月合併，暱稱顯示，含稅額／二代健保扣除）</h2>
       <div class="row">
-        <div class="field"><label>年月</label><input id="s_month" type="month" value="${defaultMonth}"></div>
+        <div class="field"><label>年月</label><input id="s_month" type="month" max="9999-12" value="${defaultMonth}"></div>
         <div class="field" style="align-self:end;"><button class="primary" onclick="loadSigning()">產生本月所有簽收單</button></div>
         <div class="field" style="align-self:end;"><button class="ghost" onclick="window.print()">列印</button></div>
       </div>
@@ -1220,7 +1220,7 @@ function renderRemuneration() {
     <div class="panel no-print">
       <h2>勞務報酬單（同一舞者同月合併開單）</h2>
       <div class="row">
-        <div class="field"><label>年月</label><input id="r_month" type="month" value="${defaultMonth}"></div>
+        <div class="field"><label>年月</label><input id="r_month" type="month" max="9999-12" value="${defaultMonth}"></div>
         <div class="field" style="align-self:end;"><button class="primary" onclick="loadRemuneration()">產生本月所有報酬單</button></div>
         <div class="field" style="align-self:end;"><button class="ghost" onclick="window.print()">列印</button></div>
         <div class="field" style="align-self:end;"><button class="ghost" onclick="exportRemunerationCsv()">匯出CSV</button></div>
