@@ -372,15 +372,15 @@ function renderDancersTable() {
   });
   document.getElementById('dancersTableWrap').innerHTML = `
     <table>
-      <thead><tr><th></th><th>暱稱</th><th>真實姓名</th><th>身分證字號</th><th>戶籍地址</th><th>抽成比例</th><th>帳號</th><th>狀態</th><th></th></tr></thead>
+      <thead><tr><th></th><th>暱稱</th><th>真實姓名</th><th>身分證字號</th><th>戶籍地址</th><th>抽成比例</th><th>帳號</th><th>簽約日期</th><th>狀態</th><th></th></tr></thead>
       <tbody>${list.map(d => `
         <tr>
           <td><input type="checkbox" class="dancerCheck" style="width:auto;" value="${d.name}" onchange="updateDancerBatchBar()"></td>
-          <td>${d.name}</td><td>${d.realName||'<span style="color:var(--bad,#a4453a);">未填</span>'}</td><td>${d.idNumber||''}</td><td>${d.address||''}</td><td>${Math.round(d.rate*100)}%</td><td>${d.account||''}</td>
+          <td>${d.name}</td><td>${d.realName||'<span style="color:var(--bad,#a4453a);">未填</span>'}</td><td>${d.idNumber||''}</td><td>${d.address||''}</td><td>${Math.round(d.rate*100)}%</td><td>${d.account||''}</td><td>${d.signDate||''}</td>
           <td><span class="tag">${d.status}</span>${d.residencyStatus==='非居住者'?' <span class="tag">非居住者</span>':''}${d.exemptNhi?' <span class="tag">免二代健保</span>':''}${d.exemptTax?' <span class="tag">免所得稅</span>':''}</td>
           <td><button class="link" onclick='openDancerForm(${JSON.stringify(d)})'>編輯</button> <button class="link" onclick='copyDancer(${JSON.stringify(d)})'>複製</button>
               <button class="link" onclick="deleteDancer('${d.name}')">刪除</button></td>
-        </tr>`).join('') || '<tr><td colspan=9 class="empty">沒有符合的舞者</td></tr>'}
+        </tr>`).join('') || '<tr><td colspan=10 class="empty">沒有符合的舞者</td></tr>'}
       </tbody>
     </table>`;
   updateDancerBatchBar();
@@ -412,7 +412,7 @@ function downloadCsv(rows, filename) {
 
 // 複製舞者：帶入原本的資料開新增表單，暱稱清空（暱稱是唯一識別，必須自己填新的）
 function copyDancer(d) {
-  openDancerForm(Object.assign({}, d, { name: '' }));
+  openDancerForm(Object.assign({}, d, { name: '', signDate: '' }));
   const el = document.getElementById('f_name'); if (el) el.focus();
 }
 function openDancerForm(d) {
@@ -438,6 +438,7 @@ function openDancerForm(d) {
         <select id="f_status"><option ${d.status==='在職'?'selected':''}>在職</option><option ${d.status==='閒置'?'selected':''}>閒置</option><option ${d.status==='離職'?'selected':''}>離職</option></select>
       </div>
     </div>
+    <div class="field"><label>簽約日期（選填）</label><input id="f_signDate" type="date" max="9999-12-31" value="${d.signDate||''}"></div>
     <div class="field"><label>匯款帳號</label><input id="f_account" value="${d.account||''}"></div>
     <div class="field"><label>戶籍地址（明年申報扣繳憑單用）</label><input id="f_address" value="${d.address||''}"></div>
     <div class="field" style="margin-top:4px;">
@@ -454,7 +455,7 @@ function openDancerForm(d) {
 function submitDancer(originalName) {
   const payload = {
     originalName,
-    name: val('f_name'), realName: val('f_realName'), idNumber: val('f_idNumber'), address: val('f_address'), rate: Number(val('f_rate')), account: val('f_account'),
+    name: val('f_name'), realName: val('f_realName'), idNumber: val('f_idNumber'), address: val('f_address'), rate: Number(val('f_rate')), account: val('f_account'), signDate: val('f_signDate'),
     status: val('f_status'),
     residencyStatus: val('f_residencyStatus'), passportNumber: val('f_passportNumber'),
     exemptNhi: document.getElementById('f_exemptNhi').checked,
