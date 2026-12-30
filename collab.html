@@ -53,6 +53,12 @@
   .item-row input{flex:1;}
   .modal-bg{position:fixed;inset:0;background:rgba(46,42,36,.4);display:none;align-items:center;justify-content:center;z-index:50;}
   .modal-bg.open{display:flex;}
+  .quote-tpl{background:var(--accent-soft);border-radius:14px;padding:14px;margin-bottom:14px;}
+  .tpl-tabs{display:flex;gap:8px;} .tpl-tabs button{flex:1;background:#fff;}
+  .tpl-tabs button[aria-pressed=true]{background:#35322c;color:#fff;}
+  .tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;align-items:end;}
+  .quote-total{position:sticky;bottom:-22px;background:var(--panel);border-top:2px solid var(--ink);padding:10px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;}
+  .quote-total strong{font-size:20px;}
   .modal{background:var(--panel);border-radius:12px;padding:22px;width:min(520px,92vw);max-height:88vh;overflow:auto;}
   .confirm-box{background:#eef4ea;border:1px solid #c9dcc0;border-radius:10px;padding:16px;margin-bottom:16px;}
   .login-bg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:60;padding:20px;}
@@ -285,6 +291,11 @@ function openEventForm(e) {
         <select id="f_status">${['報價中','已確認','已結案'].map(s=>`<option ${e.status===s?'selected':''}>${s}</option>`).join('')}</select>
       </div>
     </div>
+    ${e.eventId ? '' : `<div class="quote-tpl">
+      <label>常用範本</label>
+      <div class="tpl-tabs">${Object.keys(QUOTE_TEMPLATES).map(k => `<button type="button" class="ghost" data-tpl="${k}" aria-pressed="false" onclick="pickTemplate('${k}')">${k}</button>`).join('')}</div>
+      <div id="tplFields"></div>
+    </div>`}
     <label>報價項目</label>
     <div id="itemsList"></div>
     <button class="ghost" onclick="addItemRow()">＋ 新增項目</button>
@@ -300,10 +311,62 @@ function openEventForm(e) {
       <div class="field"><label>換算人民幣金額</label><input id="f_rmbAmount" type="number" value="${e.rmbAmount||''}"></div>
       <div class="field" style="flex-basis:100%;"><label>客戶公司地址</label><input id="f_clientAddress" value="${(e.clientAddress||'').replace(/"/g,'&quot;')}"></div>
     </div>
+    <div id="quoteTotal" class="quote-total" aria-live="polite"></div>
     <div class="toolbar"><button class="ghost" onclick="closeModal()">取消</button>
       <button class="primary" onclick='submitEvent(${JSON.stringify(e.eventId||'')})'>儲存</button></div>
   `);
   renderItemsList();
+  document.getElementById('f_discount').oninput = document.getElementById('f_taxRate').oninput = renderQuoteTotal;
+}
+// ---------- 常用範本 ----------
+// 每個範本：fields 是 [代號, 名稱, 預設值]，items 依填的數字產生報價項目
+const songLabel = n => '一二三四五六七八九十'[n - 1] || n;
+const QUOTE_TEMPLATES = {
+  '商演': {
+    fields: [['price','第一首單價',''], ['qty','人數',''], ['songs','首數',1]],
+    items: v => [
+      {type:'舞蹈演出', note:'第一首', unitPrice:v.price, qty:v.qty, songs:1, units:['songs','qty']},
+      v.songs > 1 && {type:'舞蹈演出', note: v.songs > 2 ? `第二~${songLabel(v.songs)}首` : '第二首', unitPrice:v.price / 2, qty:v.qty, songs:v.songs - 1, units:['songs','qty']}
+    ]
+  },
+  '演唱會': {
+    fields: [['qty','人數',''], ['sessions','場次',1], ['rehearsal','彩排單價',5000], ['show','演出單價',30000], ['watch','盯場費',5000]],
+    items: v => [
+      v.rehearsal && {type:'彩排費用', unitPrice:v.rehearsal, qty:v.qty, units:['qty']},
+      {type:'舞蹈演出', unitPrice:v.show, qty:v.qty, sessions:v.sessions, units:['sessions','qty']},
+      v.watch && {type:'盯場費用', unitPrice:v.watch, units:[]}
+    ]
+  },
+  '課程': {
+    fields: [['price','每堂單價',''], ['lessons','堂數',1], ['room','每堂教室費（沒有就留空）','']],
+    items: v => [
+      {type:'教學', unitPrice:v.price, lessons:v.lessons, units:['lessons']},
+      v.room && {type:'教室費用', hourlyWage:v.room, lessons:v.lessons, units:['lessons']}
+    ]
+  }
+};
+function pickTemplate(name) {
+  document.querySelectorAll('[data-tpl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tpl === name));
+  document.getElementById('tplFields').innerHTML = `
+    <div class="tpl-grid">${QUOTE_TEMPLATES[name].fields.map(([k, label, def]) => `<div><label for="tpl_${k}">${label}</label><input id="tpl_${k}" type="number" inputmode="numeric" min="0" value="${def}"></div>`).join('')}</div>
+    <button type="button" class="primary" onclick="applyTemplate('${name}')">帶入報價項目</button>`;
+}
+function applyTemplate(name) {
+  const tpl = QUOTE_TEMPLATES[name], v = {};
+  tpl.fields.forEach(([k]) => v[k] = Number(val('tpl_' + k)) || 0);
+  const missing = tpl.fields.find(([k]) => !v[k] && !['rehearsal','watch','room'].includes(k));
+  if (missing) { alert('請填' + missing[1]); return; }
+  if (editingItems.some(it => it.amount) && !confirm('下面已經有報價項目，要用範本取代嗎？')) return;
+  editingItems = tpl.items(v).filter(Boolean).map(it => ({customLabel:'', note:'', unitPrice:'', qty:1, hourlyWage:'', hours:1, songs:1, sessions:1, ...it}));
+  editingItems.forEach((it, i) => recalcItemAmount(i));
+  renderItemsList();
+}
+// 算法跟後端 saveEvent 一樣：稅＝（小計－折讓）×稅率，四捨五入
+function renderQuoteTotal() {
+  const subtotal = editingItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+  const discount = Number(val('f_discount')) || 0;
+  const tax = Math.round((subtotal - discount) * (Number(val('f_taxRate')) || 0));
+  document.getElementById('quoteTotal').innerHTML = `<span>小計 ${money(subtotal)}${discount ? `　折讓 ${money(discount)}` : ''}　稅 ${money(tax)}</span><strong>含稅總計 $${money(subtotal - discount + tax)}</strong>`;
 }
 function toggleOverseasFields() {
   document.getElementById('overseasFields').style.display = document.getElementById('f_isOverseas').checked ? 'flex' : 'none';
@@ -325,7 +388,7 @@ function renderItemsList() {
         ${fields.map(f => `
           <span class="field-mini"><label>${FIELD_LABEL[f]}</label><input type="number" value="${it[f] ?? (UNIT_ORDER.includes(f)?1:'')}" oninput="updateItemAmount(${i}, '${f}', this.value)"></span>
         `).join('')}
-        <span class="field-mini"><label>金額</label><input type="number" id="itemAmt_${i}" value="${it.amount||0}" style="font-weight:700;" oninput="editingItems[${i}].amount=Number(this.value)||0"></span>
+        <span class="field-mini"><label>金額</label><input type="number" id="itemAmt_${i}" value="${it.amount||0}" style="font-weight:700;width:120px;" oninput="editingItems[${i}].amount=Number(this.value)||0;renderQuoteTotal()"></span>
         <button class="link" onclick="removeItemRow(${i})">✕ 刪除</button>
       </div>
       <div class="unit-chips">
@@ -334,6 +397,7 @@ function renderItemsList() {
       </div>
     </div>`;
   }).join('');
+  renderQuoteTotal();
 }
 function toggleUnit(i, u, on) {
   const it = editingItems[i];
@@ -359,6 +423,7 @@ function recalcItemAmount(i) {
   it.amount = amount;
   const el = document.getElementById(`itemAmt_${i}`);
   if (el) el.value = it.amount;
+  renderQuoteTotal();
 }
 function updateItemAmount(i, field, value) {
   editingItems[i][field] = value;
