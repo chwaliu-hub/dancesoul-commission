@@ -12,12 +12,6 @@
   }
   *{box-sizing:border-box;}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',sans-serif;font-size:16px;}
-  header{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
-  header h1{font-size:18px;margin:0;font-weight:700;}
-  header .sub{color:var(--muted);font-size:13px;}
-  nav{display:flex;gap:4px;padding:12px 24px 0;background:var(--bg);flex-wrap:wrap;}
-  nav button{background:none;border:none;padding:10px 16px;font-family:inherit;font-size:15px;color:var(--muted);cursor:pointer;border-radius:8px 8px 0 0;}
-  nav button.active{background:var(--panel);color:var(--ink);font-weight:700;border:1px solid var(--line);border-bottom:none;}
   main{padding:20px 24px 60px;max-width:1100px;margin:0 auto;}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}
@@ -72,7 +66,7 @@
   .modal{background:var(--panel);border-radius:12px;padding:22px;width:min(520px,92vw);max-height:88vh;overflow:auto;}
   .print-sheet{page-break-after:always;}
   @page{ margin: 0; }
-  @media print{ header,nav,.no-print{display:none !important;} main{padding:12mm;} .panel{border:none;} }
+  @media print{ .no-print{display:none !important;} main{padding:12mm;} .panel{border:none;} }
   .login-bg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:60;padding:20px;}
   .login-bg.open{display:flex;}
   .login-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px;width:min(400px,100%);}
@@ -85,12 +79,7 @@
   @media screen{
     :root{--bg:#f3efe7;--panel:#fff;--line:#e2dccf;--ink:#1f1c18;--muted:#6b6559;--accent-soft:#f7f4ed;}
     body{font-size:18px;font-variant-numeric:tabular-nums;}
-    header{background:#fffdf9;}
-    header h1{font-size:22px;} header .sub{font-size:16px;}
-    nav{padding-top:16px;gap:6px;}
-    nav button{font-size:18px;min-height:44px;border-radius:12px;color:#5a5a55;}
-    nav button.active{background:#35322c;color:#fff;border:none;}
-    .panel{border-radius:20px;padding:26px;box-shadow:0 1px 2px rgba(60,50,30,.04),0 8px 24px rgba(60,50,30,.05);}
+    .panel{border-radius:20px;padding:26px;overflow-x:auto;box-shadow:0 1px 2px rgba(60,50,30,.04),0 8px 24px rgba(60,50,30,.05);}
     .modal,.login-box{border-radius:20px;}
     h2{font-size:21px;}
     .stat{border-radius:16px;padding:18px 20px;}
@@ -105,14 +94,30 @@
     .item-row-v2{border-radius:14px;padding:14px;}
     input[type=checkbox],input[type=radio]{accent-color:var(--accent);}
     input[type=checkbox]{transform:scale(1.25);}
-    input[type=month]{min-width:200px;}
+    input[type=month]{min-width:min(200px,100%);}
     .toolbar .field{max-width:none !important;}
-    main,nav{max-width:1320px;margin-left:auto;margin-right:auto;}
+    /* 左側直欄（手機收成「☰ 選單」），與財務系統相同 */
+    .sidebar{position:fixed;top:0;left:0;bottom:0;width:220px;padding:20px 12px;display:flex;flex-direction:column;gap:18px;background:#fffdf9;box-shadow:1px 0 0 var(--line);overflow-y:auto;z-index:30;}
+    .logo{background:#35322c;color:#fff;border-radius:16px;padding:16px 14px 10px;font-size:18px;font-weight:500;text-align:center;}
+    .logo img{display:block;width:100%;margin-bottom:8px;}
+    nav{display:flex;flex-direction:column;gap:4px;}
+    nav button{min-height:44px;padding:8px 14px;border:none;border-radius:12px;background:none;color:#5a5a55;text-align:left;font-family:inherit;font-size:18px;font-weight:500;cursor:pointer;}
+    nav button:hover{background:#f1eadc;color:var(--ink);}
+    nav button.active{background:#35322c;color:#fff;font-weight:700;}
+    .api-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding:0 10px;font-size:16px;color:var(--muted);}
+    .mobile-bar,.menu-shade{display:none;}
+    main{margin-left:220px;padding:24px;max-width:1400px;}
     .tag,button.primary,button.ghost,th,td:first-child{white-space:nowrap;}
   }
+  @media screen and (max-width:900px){
+    .mobile-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;padding:8px 12px;background:#fffdf9;border-bottom:1px solid var(--line);font-size:19px;font-weight:700;}
+    .sidebar{transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s;width:250px;}
+    .menu-open .sidebar{transform:none;visibility:visible;}
+    .menu-open .menu-shade{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;}
+    main{margin-left:0;}
+  }
   @media screen and (max-width:700px){
-    header{padding:12px 16px;} header .sub{font-size:14px;} header>div:last-child{white-space:nowrap;} nav{padding:12px 12px 0;flex-wrap:nowrap;overflow-x:auto;} nav button{white-space:nowrap;}
-    main{padding:14px 12px 60px;} .panel{padding:18px;overflow-x:auto;} .stat{padding:14px;} .stat .value{font-size:23px;}
+    main{padding:14px 12px 60px;} .panel{padding:18px;} .stat{padding:14px;} .stat .value{font-size:23px;}
     button.ghost{padding:8px 9px;font-size:16px;} .panel .panel{padding:14px;}
     input[type=month]{min-width:0;}
     .grid{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -122,15 +127,18 @@
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>舞者抽成系統</h1>
-    <div class="sub">靈動力肢體開發有限公司 · CASE 演出活動</div>
-  </div>
-  <div class="sub"><span id="apiStatus">連線中…</span> <button class="ghost no-print" id="logoutBtn" style="display:none;margin-left:10px;" onclick="logout()">登出</button></div>
-</header>
+<div class="mobile-bar no-print">
+  <button class="ghost" onclick="toggleMenu()">☰ 選單</button>
+  <span id="mobileTitle"></span>
+</div>
+<div class="menu-shade no-print" onclick="toggleMenu(false)"></div>
 
-<nav id="nav"></nav>
+<div class="sidebar no-print">
+  <div class="logo"><img src="logo.png" alt="Dance Soul">抽成系統</div>
+  <nav id="nav"></nav>
+  <div class="api-status"><span id="apiStatus">連線中…</span> <button class="ghost" id="logoutBtn" style="display:none" onclick="logout()">登出</button></div>
+</div>
+
 <main id="main"></main>
 
 <div class="modal-bg no-print" id="modalBg"><div class="modal" id="modalBody"></div></div>
@@ -247,8 +255,10 @@ function renderNav() {
   nav.innerHTML = TABS.map(([id,label]) =>
     `<button class="${state.tab===id?'active':''}" onclick="switchTab('${id}')">${label}</button>`
   ).join('');
+  document.getElementById('mobileTitle').textContent = TABS.find(([id]) => id === state.tab)[1];
 }
-function switchTab(id) { state.tab = id; renderNav(); render(); }
+function toggleMenu(open) { document.body.classList.toggle('menu-open', open); }
+function switchTab(id) { state.tab = id; toggleMenu(false); renderNav(); render(); }
 
 function render() {
   const main = document.getElementById('main');
